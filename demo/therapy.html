@@ -1,528 +1,417 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OjosPerezosos — Amblyopia Therapy</title>
-<style>
-  :root {
-    --bg: #0d0d0d;
-    --panel: #1a1a2e;
-    --text: #e0e0e0;
-    --accent: #ff3e3e;
-    --success: #00c853;
-    --warn: #ffd600;
-  }
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    display: flex; flex-direction: column; align-items: center;
-    min-height: 100vh; padding: 20px;
-  }
-  header { text-align: center; margin-bottom: 20px; }
-  header h1 { font-size: 2rem; color: var(--accent); }
-  header p { opacity:0.7; }
-
-  .main-grid {
-    display: grid;
-    grid-template-columns: 320px 1fr 320px;
-    gap: 20px;
-    width: 100%; max-width: 1400px;
-  }
-
-  .panel {
-    background: var(--panel);
-    border-radius: 12px; padding: 16px;
-    display: flex; flex-direction: column; gap: 12px;
-    max-height: 80vh; overflow-y: auto;
-  }
-  .panel h3 { font-size: 1rem; color: var(--warn); margin-bottom: 4px; }
-
-  video, canvas { border-radius: 8px; background: #000; width: 100%; }
-
-  button {
-    padding: 10px 16px; border: none; border-radius: 8px;
-    background: var(--accent); color:#fff; font-weight: 600; cursor: pointer;
-  }
-  button:disabled { opacity:.4; cursor: not-allowed; }
-  button:hover:not(:disabled) { opacity:.9; }
-
-  .progress-bar {
-    height: 8px; background: #333; border-radius: 4px; overflow: hidden;
-  }
-  .progress-fill { height: 100%; width: 0%; background: var(--success); transition: width .5s ease; }
-
-  .hidden { display: none !important; }
-
-  #gameCanvas {
-    width: 100%; max-width: 800px; aspect-ratio: 16/10;
-    background: #000; border-radius: 8px;
-  }
-
-  #calibrationOverlay {
-    position: fixed; inset:0; background: rgba(0,0,0,.85);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    z-index: 1000;
-  }
-  #calibrationOverlay .dot {
-    width: 20px; height: 20px; background: var(--accent); border-radius: 50%;
-    position: absolute; transition: all 0.3s ease;
-  }
-
-  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .stat-box { background: #0003; padding: 8px; border-radius: 6px; text-align:center; }
-  .stat-label { font-size:.75rem; opacity:.6; }
-  .stat-value { font-size:1.1rem; font-weight:700; }
-
-  @media(max-width: 1100px){
-    .main-grid { grid-template-columns: 1fr; }
-    .panel { max-height: unset; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101217">
+  <meta name="description" content="Interactive visual practice activities with local-only session history and clear medical limitations.">
+  <title>OjosPerezosos — Visual practice demo</title>
+  <style>
+    :root { color-scheme:dark; --bg:#101217; --panel:#1b2029; --surface:#151922; --text:#f1f3f6; --muted:#aeb6c3; --accent:#ff5964; --blue:#65c9ee; --line:#343c49; --good:#73d9a2; --warn:#f2cb70; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:22px; min-height:100vh; color:var(--text); background:var(--bg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    button,select,input { font:inherit; }
+    button,select,input[type=range] { accent-color:var(--blue); }
+    button { min-height:44px; padding:10px 14px; border:1px solid transparent; border-radius:9px; color:#17191d; background:var(--accent); font-weight:700; cursor:pointer; }
+    button.secondary { color:var(--text); background:#2b323d; border-color:#485261; }
+    button:hover:not(:disabled) { filter:brightness(1.1); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    :focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
+    main { max-width:1480px; margin:auto; }
+    header { margin:0 0 16px; }
+    h1 { margin:0; color:var(--accent); font-size:clamp(1.7rem,3.5vw,2.35rem); letter-spacing:-.03em; }
+    h2,h3,p { margin-top:0; }
+    h2 { font-size:1.08rem; margin-bottom:10px; }
+    h3 { font-size:1rem; margin-bottom:5px; }
+    .muted { color:var(--muted); }
+    .safety { margin:16px 0; padding:13px 16px; border:1px solid #806332; border-left:4px solid var(--warn); border-radius:12px; background:#302819; color:#fff2d5; }
+    .safety strong { display:block; margin-bottom:2px; }
+    .layout { display:grid; grid-template-columns:minmax(250px,300px) minmax(380px,1fr) minmax(250px,300px); gap:16px; align-items:start; }
+    .panel { min-width:0; padding:18px; border:1px solid var(--line); border-radius:15px; background:var(--panel); }
+    .panel + .panel { margin-top:0; }
+    .panel h2 { color:var(--warn); }
+    .left-stack,.right-stack { display:grid; gap:16px; }
+    .field { display:grid; gap:6px; margin:12px 0; }
+    .field label { font-weight:650; }
+    select { width:100%; min-height:42px; border:1px solid #596271; border-radius:8px; padding:8px 10px; color:var(--text); background:#10141a; }
+    .help { color:var(--muted); font-size:.88rem; }
+    .button-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .button-row button { flex:1 1 auto; }
+    .status { min-height:42px; padding:10px 11px; border-radius:9px; color:#dcecf4; background:var(--surface); font-size:.91rem; }
+    .metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .metric { padding:11px 9px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+    .metric span { display:block; color:var(--muted); font-size:.82rem; }
+    .metric strong { font-size:1.3rem; }
+    .practice-panel { min-height:540px; display:flex; flex-direction:column; }
+    .session-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .timer { font-variant-numeric:tabular-nums; font-size:1.2rem; font-weight:750; }
+    .progress-track { height:9px; margin:10px 0 18px; overflow:hidden; border-radius:8px; background:#333c49; }
+    .progress-fill { width:0; height:100%; background:var(--good); transition:width .2s linear; }
+    #task-card { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:310px; padding:15px 4px; text-align:center; }
+    #task-card h3 { font-size:1.25rem; }
+    #task-instruction { max-width:560px; color:var(--muted); }
+    #task-visual { width:min(100%,520px); min-height:205px; display:flex; justify-content:center; align-items:center; margin:10px auto; }
+    .orientation-stimulus { width:min(62vw,250px); height:min(62vw,250px); max-width:250px; max-height:250px; border:1px solid #677181; border-radius:50%; background-size:100% 100%; box-shadow:0 0 0 8px #fff1; }
+    .orientation-stimulus.horizontal { background-image:repeating-linear-gradient(0deg,#eef3f9 0 4px,#15202a 4px 9px); }
+    .orientation-stimulus.vertical { background-image:repeating-linear-gradient(90deg,#eef3f9 0 4px,#15202a 4px 9px); }
+    .search-grid { display:grid; gap:8px; width:min(100%,400px); }
+    .shape-button { min-height:54px; display:grid; place-items:center; padding:4px; border:1px solid #586170; color:#fff; background:#111820; font-size:1.65rem; }
+    .shape-button:hover { background:#293544; }
+    .alignment-stage { position:relative; width:min(100%,440px); height:185px; border:1px solid var(--line); border-radius:12px; background:linear-gradient(180deg,#111820,#18202a); }
+    .alignment-line { position:absolute; left:50%; width:70%; height:5px; border-radius:4px; background:#f4f6f9; transform:translateX(-50%); }
+    .alignment-line.top { top:62px; }
+    .alignment-line.bottom { top:116px; }
+    .response-row { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; width:100%; margin-top:14px; }
+    .response-row button { min-width:145px; }
+    #feedback { min-height:28px; margin:12px 0 0; color:var(--blue); font-weight:650; }
+    .history { display:grid; gap:8px; padding:0; list-style:none; }
+    .history li { padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
+    .history time { display:block; color:var(--muted); font-size:.83rem; }
+    .empty-history { color:var(--muted); font-size:.9rem; }
+    .fineprint { font-size:.86rem; color:var(--muted); }
+    .footer { margin:18px 2px; color:var(--muted); font-size:.9rem; }
+    a { color:var(--blue); }
+    .sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+    @media(max-width:1050px) { .layout { grid-template-columns:minmax(220px,.7fr) minmax(360px,1.3fr); } .right-stack { grid-column:1/-1; grid-template-columns:1fr 1fr; align-items:start; } }
+    @media(max-width:690px) { body { padding:14px; } .layout { grid-template-columns:1fr; } .right-stack { grid-column:auto; grid-template-columns:1fr; } .practice-panel { min-height:500px; } #task-card { min-height:280px; } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+  </style>
 </head>
 <body>
+<main>
+  <header>
+    <h1>OjosPerezosos</h1>
+    <p class="muted">Short, interactive visual activities — no camera required.</p>
+  </header>
+  <aside class="safety" aria-label="Important health limitation">
+    <strong>Educational demo only — not diagnosis or treatment.</strong>
+    These browser activities do not measure eyesight, determine an amblyopic eye, or replace advice from an eye-care professional. The split-style visuals do not isolate images to each eye and are not dichoptic therapy. Stop if you feel discomfort, eye strain, dizziness, or a headache.
+  </aside>
 
-<header>
-  <h1>OjosPerezosos</h1>
-  <p>Neuroplasticity-based amblyopia therapy using your webcam</p>
-</header>
+  <div class="layout">
+    <aside class="left-stack" aria-label="Session setup and status">
+      <section class="panel">
+        <h2>Session setup</h2>
+        <p class="help">Choose a comfortable practice length. Your camera stays off.</p>
+        <div class="field">
+          <label for="duration-select">Session target</label>
+          <select id="duration-select">
+            <option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20" selected>20 minutes</option><option value="25">25 minutes</option><option value="30">30 minutes</option><option value="35">35 minutes</option><option value="40">40 minutes</option><option value="45">45 minutes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="difficulty-select">Activity difficulty</label>
+          <select id="difficulty-select">
+            <option value="1">1 — easier</option><option value="2">2</option><option value="3" selected>3 — standard</option><option value="4">4</option><option value="5">5 — more challenging</option>
+          </select>
+          <span class="help">Difficulty changes pattern spacing and search-grid size; it is not a vision score.</span>
+        </div>
+        <div class="button-row">
+          <button id="start-btn" type="button">Start practice</button>
+          <button id="pause-btn" type="button" class="secondary" disabled>Pause</button>
+          <button id="finish-btn" type="button" class="secondary" disabled>Finish session</button>
+        </div>
+        <p id="session-status" class="status" role="status" aria-live="polite" style="margin-top:12px">Ready when you are. No camera or eye-tracking data is used.</p>
+        <p id="storage-note" class="fineprint" aria-live="polite"></p>
+      </section>
+      <section class="panel">
+        <h2>Practice summary</h2>
+        <div class="metric-grid">
+          <div class="metric"><span>Today</span><strong id="today-time">0 min</strong></div>
+          <div class="metric"><span>Practice streak</span><strong id="streak-value">0 days</strong></div>
+          <div class="metric"><span>Saved sessions</span><strong id="session-count">0</strong></div>
+          <div class="metric"><span>Answered trials</span><strong id="trial-count">0</strong></div>
+        </div>
+        <p class="fineprint" style="margin:12px 0 0">These are activity totals from this browser only, not clinical progress measures.</p>
+      </section>
+    </aside>
 
-<div class="main-grid">
+    <section class="panel practice-panel" aria-labelledby="practice-title">
+      <div class="session-head">
+        <div><h2 id="practice-title">Visual practice</h2><p class="help" id="session-subtitle">Start to try orientation, shape-search, and alignment activities.</p></div>
+        <div class="timer" id="timer" aria-label="Session time remaining">00:00</div>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Session target progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="session-progress"><div class="progress-fill" id="progress-fill"></div></div>
+      <div id="task-card">
+        <h3 id="task-title">Ready to practice?</h3>
+        <p id="task-instruction">The activities use simple on-screen patterns and your answers. They do not need a webcam.</p>
+        <div id="task-visual" aria-live="polite"><span class="muted">Your activity will appear here.</span></div>
+        <div id="response-row" class="response-row" aria-label="Activity answers"></div>
+        <p id="feedback" role="status" aria-live="polite"></p>
+      </div>
+      <p class="fineprint">Take breaks whenever you need them. Your results are saved only in this browser unless you export them.</p>
+    </section>
 
-  <!-- Left Panel: Camera + Eye Tracking -->
-  <div class="panel">
-    <h3>Your Eyes</h3>
-    <video id="webcam" autoplay playsinline muted width="280" height="210"></video>
-    <canvas id="eyeCanvas" width="280" height="210"></canvas>
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-label">Dominant Eye</div>
-        <div class="stat-value" id="dominantEye">—</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Gaze Stability</div>
-        <div class="stat-value" id="gazeStability">—</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Today's Time</div>
-        <div class="stat-value" id="sessionTime">0m</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Compliance</div>
-        <div class="stat-value" id="compliance">0%</div>
-      </div>
-    </div>
-    <button id="startBtn">Start Calibration</button>
-    <button id="stopBtn" disabled>Stop Session</button>
+    <aside class="right-stack" aria-label="Activity progress and data controls">
+      <section class="panel">
+        <h2>Activity rotation</h2>
+        <ol class="history" id="activity-list">
+          <li id="activity-orientation">Orientation — identify stripe direction</li>
+          <li id="activity-search">Shape search — find the triangle</li>
+          <li id="activity-alignment">Line alignment — identify the offset</li>
+        </ol>
+        <p class="fineprint">Activities rotate after five answers each. Accuracy is shown only as feedback on these simple tasks.</p>
+      </section>
+      <section class="panel">
+        <h2>Recent sessions</h2>
+        <ul class="history" id="recent-sessions"><li class="empty-history">No saved practice sessions yet.</li></ul>
+        <div class="button-row">
+          <button id="export-btn" type="button" class="secondary">Export CSV</button>
+          <button id="clear-data-btn" type="button" class="secondary">Clear history</button>
+        </div>
+        <p class="fineprint">Session summaries stay in this browser's local storage. Clearing browser data also removes them.</p>
+      </section>
+    </aside>
   </div>
-
-  <!-- Center Panel: Dichoptic Game Canvas -->
-  <div class="panel">
-    <h3>Dichoptic Training</h3>
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
-    <div id="gameControls" class="hidden" style="display:flex; gap:8px; justify-content:center;">
-      <button id="pauseBtn">Pause</button>
-      <button id="nextExerciseBtn">Next Exercise</button>
-    </div>
-    <div id="gameInfo" style="text-align:center; opacity:.7;">
-      Start calibration to begin your personalized amblyopia therapy session.
-    </div>
-  </div>
-
-  <!-- Right Panel: Progress + Settings -->
-  <div class="panel">
-    <h3>Settings</h3>
-    <label>Amblyopic Eye</label>
-    <select id="weakEye">
-      <option value="auto">Auto-detect</option>
-      <option value="left">Left Eye</option>
-      <option value="right">Right Eye</option>
-    </select>
-    <label>Contrast Ratio (Strong:Weak)</label>
-    <input type="range" id="contrastRatio" min="0.1" max="1.0" step="0.05" value="0.3">
-    <div style="display:flex; justify-content:space-between; font-size:.8rem; opacity:.6;">
-      <span>Equalize</span><span id="ratioLabel">30%</span><span>Full suppression</span>
-    </div>
-    <label>Session Duration</label>
-    <input type="range" id="sessionDuration" min="5" max="45" step="5" value="20">
-    <span id="durationLabel" style="font-size:.8rem; opacity:.6;">20 minutes</span>
-
-    <h3 style="margin-top:12px;">Progress</h3>
-    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-    <p style="font-size:.8rem; opacity:.6; margin-top:4px;">Streak: <strong id="streakCount">0</strong> days</p>
-    <p style="font-size:.8rem; opacity:.6;">Gain: <strong id="acuityGain">—</strong> logMAR</p>
-
-    <h3 style="margin-top:12px;">Today's Exercises</h3>
-    <ul id="exerciseList" style="font-size:.85rem; opacity:.8; padding-left:16px; line-height:1.6;">
-      <li>Waiting for calibration...</li>
-    </ul>
-
-    <button id="exportBtn" style="margin-top:auto;">Export Progress CSV</button>
-  </div>
-
-</div>
-
-<!-- Calibration Overlay -->
-<div id="calibrationOverlay" class="hidden">
-  <h2 style="color:#fff; margin-bottom:20px;">Calibrating Eye Tracking</h2>
-  <p style="color:#aaa; margin-bottom:40px;">Look at the red dot as it moves. Keep your head steady.</p>
-  <div class="dot" id="calDot" style="left:50%; top:50%; transform:translate(-50%,-50%);"></div>
-  <div style="position:absolute; bottom:40px; color:#666;" id="calProgress">0 / 9 points</div>
-</div>
-
-<script>
-const webcam = document.getElementById('webcam');
-const eyeCanvas = document.getElementById('eyeCanvas');
-const gameCanvas = document.getElementById('gameCanvas');
-const gCtx = gameCanvas.getContext('2d');
-const eCtx = eyeCanvas.getContext('2d');
-
-let stream = null;
-let sessionRunning = false;
-let sessionStart = 0;
-let sessionTimer = null;
-let exercises = [];
-let currentExercise = 0;
-let eyeData = { left: [], right: [] };
-let calibrationPoints = [];
-
-// DOM refs
-const startBtn = document.getElementById('startBtn');
-const stopBtn = document.getElementById('stopBtn');
-const weakEye = document.getElementById('weakEye');
-const contrastRatio = document.getElementById('contrastRatio');
-const ratioLabel = document.getElementById('ratioLabel');
-const sessionDuration = document.getElementById('sessionDuration');
-const durationLabel = document.getElementById('durationLabel');
-
-contrastRatio.addEventListener('input', e => {
-  ratioLabel.textContent = Math.round(e.target.value * 100) + '%';
-});
-sessionDuration.addEventListener('input', e => {
-  durationLabel.textContent = e.target.value + ' minutes';
-});
-
-async function initCamera() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-    webcam.srcObject = stream;
-    await webcam.play();
-  } catch (err) {
-    alert('Webcam access denied. OjosPerezosos requires a front-facing camera for eye tracking.');
-  }
-}
-
-initCamera();
-
-// Simple face mesh simulation (mock for demo; integrate MediaPipe in production)
-function drawEyeOverlay() {
-  eCtx.clearRect(0, 0, eyeCanvas.width, eyeCanvas.height);
-  eCtx.drawImage(webcam, 0, 0, eyeCanvas.width, eyeCanvas.height);
-
-  // Draw eye positions (simulated if no face tracking API)
-  const cx = eyeCanvas.width / 2;
-  const cy = eyeCanvas.height / 2;
-  const time = Date.now() / 1000;
-
-  // Eye landmarks (simulated oscillation for demo)
-  const lx = cx - 40 + Math.sin(time) * 5;
-  const ly = cy - 10 + Math.cos(time * 0.7) * 3;
-  const rx = cx + 40 + Math.sin(time * 0.9) * 5;
-  const ry = cy - 10 + Math.cos(time * 0.6) * 3;
-
-  eCtx.fillStyle = '#0f0';
-  eCtx.beginPath(); eCtx.arc(lx, ly, 4, 0, Math.PI*2); eCtx.fill();
-  eCtx.beginPath(); eCtx.arc(rx, ry, 4, 0, Math.PI*2); eCtx.fill();
-
-  // Crosshairs
-  eCtx.strokeStyle = '#0f0';
-  eCtx.lineWidth = 1;
-  eCtx.beginPath(); eCtx.moveTo(lx-8, ly); eCtx.lineTo(lx+8, ly); eCtx.stroke();
-  eCtx.beginPath(); eCtx.moveTo(lx, ly-8); eCtx.lineTo(lx, ly+8); eCtx.stroke();
-  eCtx.beginPath(); eCtx.moveTo(rx-8, ry); eCtx.lineTo(rx+8, ry); eCtx.stroke();
-  eCtx.beginPath(); eCtx.moveTo(rx, ry-8); eCtx.lineTo(rx, ry+8); eCtx.stroke();
-
-  // Gaze vector
-  const gx = cx + Math.sin(time * 0.3) * 20;
-  const gy = cy + Math.cos(time * 0.3) * 10;
-  eCtx.strokeStyle = '#ff3e3e';
-  eCtx.lineWidth = 2;
-  eCtx.beginPath(); eCtx.moveTo(cx, cy); eCtx.lineTo(gx, gy); eCtx.stroke();
-  eCtx.beginPath(); eCtx.arc(gx, gy, 6, 0, Math.PI*2); eCtx.stroke();
-
-  requestAnimationFrame(drawEyeOverlay);
-}
-requestAnimationFrame(drawEyeOverlay);
-
-// Calibration flow
-startBtn.addEventListener('click', async () => {
-  startBtn.disabled = true;
-  await runCalibration();
-  await startSession();
-});
-
-async function runCalibration() {
-  const overlay = document.getElementById('calibrationOverlay');
-  overlay.classList.remove('hidden');
-  const dot = document.getElementById('calDot');
-  const progress = document.getElementById('calProgress');
-
-  const positions = [
-    {x: 50, y: 50}, {x: 50, y: 50}, {x: 50, y: 50},
-    {x: 50, y: 20}, {x: 50, y: 80},
-    {x: 20, y: 50}, {x: 80, y: 50},
-    {x: 20, y: 20}, {x: 80, y: 80}
+  <p class="footer"><a href="/">Back to the image demo</a> · If you have a vision concern, consult an eye-care professional.</p>
+</main>
+<script type="module">
+import { alignmentOffset, buildSessionCsv, createPracticeStats, dateKey, formatDuration, practiceStreak, recordPracticeAnswer, searchGridSide, targetProgress } from './practice-core.mjs';
+(() => {
+  'use strict';
+  const STORE_KEY = 'ojos-practice-v2';
+  const DEFAULT_STORE = { settings:{ duration:20, difficulty:3 }, sessions:[] };
+  const TASKS = [
+    { id:'orientation', title:'Stripe orientation', instruction:'Look at the pattern, then choose whether its stripes run horizontally or vertically.', answers:[['Horizontal','horizontal'],['Vertical','vertical']] },
+    { id:'search', title:'Shape search', instruction:'Select the triangle among the circles.', answers:[] },
+    { id:'alignment', title:'Line alignment', instruction:'Compare the upper line with the lower one. Which way is the upper line shifted?', answers:[['Shifted left','left'],['Shifted right','right']] }
   ];
+  const el = id => document.getElementById(id);
+  const durationSelect = el('duration-select');
+  const difficultySelect = el('difficulty-select');
+  const startBtn = el('start-btn');
+  const pauseBtn = el('pause-btn');
+  const finishBtn = el('finish-btn');
+  const sessionStatus = el('session-status');
+  const timer = el('timer');
+  const progress = el('session-progress');
+  const progressFill = el('progress-fill');
+  const taskTitle = el('task-title');
+  const taskInstruction = el('task-instruction');
+  const taskVisual = el('task-visual');
+  const responseRow = el('response-row');
+  const feedback = el('feedback');
+  let appData = loadData();
+  let active = false;
+  let paused = false;
+  let targetMs = 20 * 60 * 1000;
+  let accumulatedMs = 0;
+  let startedAt = 0;
+  let timerHandle = null;
+  let advanceHandle = null;
+  let taskIndex = 0;
+  let taskTrial = 0;
+  let trialState = null;
+  let liveStats = createPracticeStats();
 
-  for (let i = 0; i < positions.length; i++) {
-    dot.style.left = positions[i].x + '%';
-    dot.style.top = positions[i].y + '%';
-    progress.textContent = `${i+1} / ${positions.length} points`;
-    await new Promise(r => setTimeout(r, 1200));
-  }
-
-  overlay.classList.add('hidden');
-
-  // Detect dominant eye (mock for demo)
-  const detected = Math.random() > 0.5 ? 'Right' : 'Left';
-  document.getElementById('dominantEye').textContent = detected;
-  document.getElementById('gazeStability').textContent = (85 + Math.random()*12).toFixed(1) + '%';
-}
-
-async function startSession() {
-  sessionRunning = true;
-  stopBtn.disabled = false;
-  document.getElementById('gameControls').classList.remove('hidden');
-  document.getElementById('gameInfo').textContent = 'Session started! Follow the dot with your eyes.';
-
-  sessionStart = Date.now();
-  const targetMin = parseInt(sessionDuration.value);
-  const targetMs = targetMin * 60 * 1000;
-
-  // Build exercise queue
-  exercises = getExercises();
-  renderExerciseList();
-  currentExercise = 0;
-  startExercise(currentExercise);
-
-  sessionTimer = setInterval(() => {
-    const elapsed = Date.now() - sessionStart;
-    const minutes = Math.floor(elapsed / 60000);
-    document.getElementById('sessionTime').textContent = minutes + 'm';
-    document.getElementById('compliance').textContent = Math.min(100, Math.round(elapsed / targetMs * 100)) + '%';
-    document.getElementById('progressFill').style.width = Math.min(100, elapsed / targetMs * 100) + '%';
-
-    if (elapsed >= targetMs) {
-      endSession('Target time reached!');
-    }
-  }, 5000);
-}
-
-function getExercises() {
-  return [
-    { name: 'Fixation Stability', type: 'gaze', duration: 120 },
-    { name: 'Saccade Tracking', type: 'follow', duration: 120 },
-    { name: 'Gabor Contrast Match', type: 'gabor', duration: 180 },
-    { name: 'Pursuit Smoothness', type: 'smooth', duration: 120 },
-    { name: 'Dichoptic Gap Task', type: 'vernier', duration: 180 }
-  ];
-}
-
-function renderExerciseList() {
-  const list = document.getElementById('exerciseList');
-  list.innerHTML = exercises.map((ex, i) =>
-    `<li>${i+1}. ${ex.name} (${ex.duration}s) ${i===0 ? '← current' : ''}</li>`
-  ).join('');
-}
-
-function startExercise(idx) {
-  const ex = exercises[idx];
-  if (!ex) return;
-  document.getElementById('gameInfo').textContent = `${ex.name} — ${ex.duration}s`;
-  gameLoop(ex.type, ex.duration);
-}
-
-// Game canvas rendering loop
-let gameLoopId = null;
-let exerciseStart = 0;
-
-function gameLoop(type, duration) {
-  exerciseStart = Date.now();
-  if (gameLoopId) cancelAnimationFrame(gameLoopId);
-
-  const strongContrast = parseFloat(contrastRatio.value); // strong eye gets LESS contrast
-  const weakContrast = 1.0;
-
-  let t = 0;
-  function frame() {
-    const elapsed = (Date.now() - exerciseStart) / 1000;
-    t += 0.016;
-    if (elapsed >= duration) {
-      nextExercise();
-      return;
-    }
-
-    gCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
-    const w = gameCanvas.width;
-    const h = gameCanvas.height;
-    const weakEyeSide = weakEye.value === 'left' ? 0 : (weakEye.value === 'right' ? 1 : Math.random() > 0.5 ? 1 : 0);
-
-    // Background
-    gCtx.fillStyle = '#fff'; gCtx.fillRect(0, 0, w, h);
-
-    if (type === 'gaze' || type === 'follow') {
-      // Target dot moves in figure-8
-      const px = w/2 + Math.sin(t) * 200;
-      const py = h/2 + Math.sin(t*2) * 100;
-
-      // Left eye view
-      gCtx.save();
-      gCtx.beginPath(); gCtx.rect(0, 0, w/2, h); gCtx.clip();
-      gCtx.fillStyle = weakEyeSide === 0 ? `rgba(255,0,0,${weakContrast})` : `rgba(50,50,50,${strongContrast})`;
-      gCtx.beginPath(); gCtx.arc(px, py, 20, 0, Math.PI*2); gCtx.fill();
-      gCtx.restore();
-
-      // Right eye view
-      gCtx.save();
-      gCtx.beginPath(); gCtx.rect(w/2, 0, w/2, h); gCtx.clip();
-      gCtx.fillStyle = weakEyeSide === 1 ? `rgba(0,0,255,${weakContrast})` : `rgba(50,50,50,${strongContrast})`;
-      gCtx.beginPath(); gCtx.arc(px, py, 20, 0, Math.PI*2); gCtx.fill();
-      gCtx.restore();
-
-      // Divider line
-      gCtx.strokeStyle = '#000'; gCtx.lineWidth = 2;
-      gCtx.beginPath(); gCtx.moveTo(w/2, 0); gCtx.lineTo(w/2, h); gCtx.stroke();
-
-      gCtx.fillStyle = '#000'; gCtx.font = '14px sans-serif';
-      gCtx.fillText(type === 'gaze' ? 'Hold gaze on center' : 'Follow the dot', 10, 20);
-    }
-    else if (type === 'gabor') {
-      // Gabor patch contrast detection
-      const patchX = w/2;
-      const patchY = h/2;
-      const spatialFreq = 0.1 + elapsed / duration * 0.2;
-
-      // Left eye (maybe weak)
-      drawGabor(gCtx, 0, w/2, h, patchX, patchY, spatialFreq, weakEyeSide === 0 ? weakContrast : strongContrast);
-      // Right eye
-      drawGabor(gCtx, w/2, w/2, h, patchX, patchY, spatialFreq, weakEyeSide === 1 ? weakContrast : strongContrast);
-
-      gCtx.strokeStyle = '#000'; gCtx.lineWidth = 2;
-      gCtx.beginPath(); gCtx.moveTo(w/2, 0); gCtx.lineTo(w/2, h); gCtx.stroke();
-      gCtx.fillStyle = '#000'; gCtx.font = '14px sans-serif';
-      gCtx.fillText('Match the contrast. Which side is clearer?', 10, 20);
-    }
-    else if (type === 'vernier') {
-      // Vernier gap detection
-      const offset = Math.sin(t * 3) * 3;
-      const lineY = h/2;
-
-      // Left eye
-      gCtx.save(); gCtx.beginPath(); gCtx.rect(0, 0, w/2, h); gCtx.clip();
-      gCtx.strokeStyle = weakEyeSide === 0 ? `rgba(255,0,0,${weakContrast})` : `rgba(30,30,30,${strongContrast})`;
-      gCtx.lineWidth = 4;
-      gCtx.beginPath(); gCtx.moveTo(0, lineY); gCtx.lineTo(w/2 - 2, lineY); gCtx.stroke();
-      gCtx.restore();
-
-      // Right eye
-      gCtx.save(); gCtx.beginPath(); gCtx.rect(w/2, 0, w/2, h); gCtx.clip();
-      gCtx.strokeStyle = weakEyeSide === 1 ? `rgba(0,0,255,${weakContrast})` : `rgba(30,30,30,${strongContrast})`;
-      gCtx.beginPath(); gCtx.moveTo(w/2 + 2 + offset, lineY - 60); gCtx.lineTo(w/2 + 2 + offset, lineY + 60); gCtx.stroke();
-      gCtx.beginPath(); gCtx.moveTo(w/2 + 2, lineY);        gCtx.lineTo(w, lineY); gCtx.stroke();
-      gCtx.restore();
-
-      gCtx.fillStyle = '#000'; gCtx.font = '14px sans-serif';
-      gCtx.fillText('Align the lines with your gaze', 10, 20);
-    }
-    else {
-      gCtx.fillStyle = '#000'; gCtx.font = '20px sans-serif';
-      gCtx.fillText(type + ' exercise — ' + (duration - elapsed).toFixed(0) + 's', 20, h/2);
-    }
-
-    gameLoopId = requestAnimationFrame(frame);
-  }
-  frame();
-}
-
-function drawGabor(ctx, xOff, cw, ch, cx, cy, freq, contrast) {
-  ctx.save();
-  ctx.beginPath(); ctx.rect(xOff, 0, cw, ch); ctx.clip();
-  const imgData = ctx.createImageData(cw, ch);
-  const sigma = 30;
-  for (let y=0; y<ch; y++) {
-    for (let x=0; x<cw; x++) {
-      const dx = x + xOff - cx;
-      const dy = y - cy;
-      const d = Math.sqrt(dx*dx + dy*dy);
-      const gaussian = Math.exp(-(d*d)/(2*sigma*sigma));
-      const sinusoid = Math.sin(2*Math.PI*freq*(dx*Math.cos(0) + dy*Math.sin(0)));
-      const intensity = 128 + 127 * gaussian * sinusoid * contrast;
-      const idx = (y * cw + x) * 4;
-      imgData.data[idx] = intensity;
-      imgData.data[idx+1] = intensity;
-      imgData.data[idx+2] = intensity;
-      imgData.data[idx+3] = 255;
+  function loadData() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (!parsed || !Array.isArray(parsed.sessions)) return structuredDefault();
+      return { settings:{ ...DEFAULT_STORE.settings, ...(parsed.settings || {}) }, sessions:parsed.sessions.slice(-100) };
+    } catch (_) {
+      el('storage-note').textContent = 'Local storage is unavailable; this session can run, but history may not be saved.';
+      return structuredDefault();
     }
   }
-  ctx.putImageData(imgData, xOff, 0);
-  ctx.restore();
-}
-
-function nextExercise() {
-  currentExercise++;
-  if (currentExercise >= exercises.length) {
-    currentExercise = 0; // Loop
+  function structuredDefault() { return { settings:{...DEFAULT_STORE.settings}, sessions:[] }; }
+  function saveData() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(appData)); return true; }
+    catch (_) { el('storage-note').textContent = 'Could not save local history. Free some browser storage or export sessions before leaving.'; return false; }
   }
-  if (gameLoopId) cancelAnimationFrame(gameLoopId);
-  renderExerciseList();
-  startExercise(currentExercise);
-}
-
-document.getElementById('nextExerciseBtn').addEventListener('click', nextExercise);
-document.getElementById('pauseBtn').addEventListener('click', () => {
-  if (gameLoopId) {
-    cancelAnimationFrame(gameLoopId);
-    gameLoopId = null;
-    document.getElementById('pauseBtn').textContent = 'Resume';
-  } else {
-    startExercise(currentExercise);
-    document.getElementById('pauseBtn').textContent = 'Pause';
+  function sessionElapsed() { return accumulatedMs + (active && !paused ? Date.now()-startedAt : 0); }
+  function setSessionMessage(message) { sessionStatus.textContent = message; }
+  function persistSettings() {
+    appData.settings.duration = Number(durationSelect.value);
+    appData.settings.difficulty = Number(difficultySelect.value);
+    saveData();
   }
-});
-
-stopBtn.addEventListener('click', () => endSession('Session stopped by user'));
-
-function endSession(reason) {
-  sessionRunning = false;
-  if (gameLoopId) cancelAnimationFrame(gameLoopId);
-  clearInterval(sessionTimer);
-  startBtn.disabled = false;
-  stopBtn.disabled = true;
-  document.getElementById('gameControls').classList.add('hidden');
-  document.getElementById('gameInfo').textContent = reason || 'Session complete!';
-}
-
-// Export progress
-document.getElementById('exportBtn').addEventListener('click', () => {
-  const data = `date,time_minutes,dominant_eye,gaze_stability\n${new Date().toISOString()},${Math.round((Date.now()-sessionStart)/60000)},${document.getElementById('dominantEye').textContent},${document.getElementById('gazeStability').textContent}`;
-  const blob = new Blob([data], {type: 'text/csv'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'ojosperezosos-progress.csv';
-  a.click(); URL.revokeObjectURL(url);
-});
-
-// Responsive canvas sizing
-function resizeCanvas() {
-  const rect = gameCanvas.getBoundingClientRect();
-  gameCanvas.width = rect.width;
-  gameCanvas.height = rect.height;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
+  function initSettings() {
+    durationSelect.value = String(appData.settings.duration || 20);
+    difficultySelect.value = String(appData.settings.difficulty || 3);
+    durationSelect.addEventListener('change', persistSettings);
+    difficultySelect.addEventListener('change', persistSettings);
+  }
+  function updateDashboard() {
+    const today = dateKey(new Date());
+    const todaysMs = appData.sessions.filter(item => item.date === today).reduce((sum,item) => sum+(Number(item.durationMs)||0),0);
+    el('today-time').textContent = `${Math.floor(todaysMs/60000)} min`;
+    el('session-count').textContent = String(appData.sessions.length);
+    el('trial-count').textContent = String(appData.sessions.reduce((sum,item)=>sum+(Number(item.trials)||0),0));
+    const streak = practiceStreak(appData.sessions);
+    el('streak-value').textContent = `${streak} ${streak===1?'day':'days'}`;
+    const list = el('recent-sessions');
+    list.replaceChildren();
+    if (!appData.sessions.length) {
+      const li=document.createElement('li'); li.className='empty-history'; li.textContent='No saved practice sessions yet.'; list.append(li); return;
+    }
+    appData.sessions.slice(-5).reverse().forEach(item => {
+      const li=document.createElement('li');
+      const strong=document.createElement('strong'); strong.textContent=`${Math.floor((item.durationMs||0)/60000)} min · ${item.completed?'target reached':'stopped early'}`;
+      const time=document.createElement('time'); time.dateTime=item.savedAt || ''; time.textContent=new Date(item.savedAt || item.date).toLocaleString();
+      const detail=document.createElement('span'); detail.className='help';
+      detail.textContent=`${item.trials||0} answers · ${item.trials ? Math.round((item.correct||0)/item.trials*100) : 0}% task accuracy`;
+      li.append(strong,time,detail); list.append(li);
+    });
+  }
+  function updateTimer() {
+    if (!active) return;
+    const elapsed = sessionElapsed();
+    const remaining = Math.max(0,targetMs-elapsed);
+    timer.textContent = formatDuration(remaining);
+    timer.setAttribute('aria-label', `Session time remaining ${formatDuration(remaining)}`);
+    const percent = targetProgress(elapsed,targetMs);
+    progressFill.style.width = `${percent}%`;
+    progress.setAttribute('aria-valuenow', String(Math.round(percent)));
+    if (elapsed >= targetMs) finishSession(true);
+  }
+  function startSession() {
+    if (active) return;
+    active = true; paused = false;
+    accumulatedMs = 0; startedAt=Date.now(); targetMs=Number(durationSelect.value)*60*1000;
+    taskIndex=0; taskTrial=0; liveStats=createPracticeStats(); trialState=null;
+    startBtn.disabled=true; durationSelect.disabled=true; difficultySelect.disabled=true;
+    pauseBtn.disabled=false; pauseBtn.textContent='Pause'; finishBtn.disabled=false;
+    el('session-subtitle').textContent='Answer the on-screen prompts at a comfortable pace.';
+    setSessionMessage('Session started. Stop at any time if the screen feels uncomfortable.');
+    timerHandle=window.setInterval(updateTimer,250);
+    updateTimer(); renderTask();
+  }
+  function pauseSession(auto=false) {
+    if (!active || paused) return;
+    accumulatedMs += Date.now()-startedAt; paused=true;
+    clearInterval(timerHandle); timerHandle=null;
+    if (advanceHandle) { clearTimeout(advanceHandle); advanceHandle=null; }
+    pauseBtn.textContent='Resume';
+    responseRow.querySelectorAll('button').forEach(button=>button.disabled=true);
+    setSessionMessage(auto ? 'Paused because this page is hidden. Press Resume when you are ready.' : 'Session paused. The timer is stopped.');
+    updateTimer();
+  }
+  function resumeSession() {
+    if (!active || !paused) return;
+    paused=false; startedAt=Date.now(); pauseBtn.textContent='Pause';
+    setSessionMessage('Session resumed. Take a break again whenever you need one.');
+    timerHandle=window.setInterval(updateTimer,250);
+    if (trialState && trialState.waiting) scheduleNextTrial();
+    else responseRow.querySelectorAll('button').forEach(button=>button.disabled=false);
+    updateTimer();
+  }
+  function stopSession(reachedTarget=false) {
+    const elapsed = sessionElapsed();
+    active=false; paused=false;
+    clearInterval(timerHandle); clearTimeout(advanceHandle); timerHandle=null; advanceHandle=null;
+    if (elapsed > 0) {
+      const saved = new Date();
+      appData.sessions.push({ date:dateKey(saved), savedAt:saved.toISOString(), durationMs:elapsed, trials:liveStats.total, correct:liveStats.correct, byTask:liveStats.byTask, completed:reachedTarget });
+      appData.sessions=appData.sessions.slice(-100);
+      saveData();
+    }
+    startBtn.disabled=false; durationSelect.disabled=false; difficultySelect.disabled=false;
+    pauseBtn.disabled=true; pauseBtn.textContent='Pause'; finishBtn.disabled=true;
+    responseRow.replaceChildren(); taskVisual.replaceChildren();
+    taskTitle.textContent=reachedTarget?'Target reached':'Session finished';
+    taskInstruction.textContent=reachedTarget?'You reached the time you set. This is a practice summary, not a vision measurement.':'This session ended. Your activity totals are saved in this browser.';
+    feedback.textContent=`${liveStats.total} answers · ${liveStats.total ? Math.round(liveStats.correct/liveStats.total*100) : 0}% correct in these activities.`;
+    el('session-subtitle').textContent=`${Math.floor(elapsed/60000)} minutes practiced.`;
+    timer.textContent='00:00';
+    progressFill.style.width=reachedTarget?'100%':'0%';
+    progress.setAttribute('aria-valuenow',reachedTarget?'100':'0');
+    setSessionMessage(reachedTarget ? 'Session target reached. Your summary is stored locally.' : 'Session saved locally. You can start another whenever you like.');
+    updateDashboard();
+  }
+  function finishSession(reachedTarget=false) { if (active) stopSession(reachedTarget); }
+  function renderTask() {
+    if (!active || paused) return;
+    const task=TASKS[taskIndex];
+    taskTitle.textContent=task.title;
+    taskInstruction.textContent=`${task.instruction} · Activity ${taskIndex+1} of ${TASKS.length}, answer ${taskTrial+1} of 5.`;
+    feedback.textContent=''; taskVisual.replaceChildren(); responseRow.replaceChildren(); trialState={ waiting:false, answer:null };
+    if (task.id==='orientation') renderOrientation(task);
+    else if (task.id==='search') renderSearch();
+    else renderAlignment(task);
+    el(`activity-${task.id}`).setAttribute('aria-current','step');
+    TASKS.filter(item=>item.id!==task.id).forEach(item=>el(`activity-${item.id}`).removeAttribute('aria-current'));
+  }
+  function createChoice(label,value,correctValue) {
+    const button=document.createElement('button'); button.type='button'; button.className='secondary'; button.textContent=label;
+    button.addEventListener('click',()=>answer(value===correctValue)); responseRow.append(button);
+  }
+  function renderOrientation(task) {
+    const orientation=Math.random()<.5?'horizontal':'vertical';
+    const pattern=document.createElement('div'); pattern.className=`orientation-stimulus ${orientation}`;
+    pattern.setAttribute('role','img'); pattern.setAttribute('aria-label',`Round visual pattern with ${orientation} stripes`);
+    taskVisual.append(pattern);
+    task.answers.forEach(([label,value])=>createChoice(label,value,orientation));
+  }
+  function renderSearch() {
+    const difficulty=Number(difficultySelect.value);
+    const side=searchGridSide(difficulty);
+    const cells=side*side;
+    const target=Math.floor(Math.random()*cells);
+    const grid=document.createElement('div'); grid.className='search-grid'; grid.style.gridTemplateColumns=`repeat(${side},minmax(0,1fr))`;
+    grid.setAttribute('role','group'); grid.setAttribute('aria-label',`${cells}-shape search grid`);
+    for (let index=0;index<cells;index++) {
+      const row=Math.floor(index/side)+1; const col=index%side+1;
+      const isTarget=index===target;
+      const button=document.createElement('button'); button.type='button'; button.className='shape-button';
+      button.setAttribute('aria-label',`${isTarget?'Triangle':'Circle'}, row ${row}, column ${col}`);
+      button.textContent=isTarget?'▲':'●';
+      button.addEventListener('click',()=>answer(isTarget));
+      grid.append(button);
+    }
+    taskVisual.append(grid);
+  }
+  function renderAlignment(task) {
+    const difficulty=Number(difficultySelect.value);
+    const direction=Math.random()<.5?'left':'right';
+    const offset=alignmentOffset(difficulty);
+    const stage=document.createElement('div'); stage.className='alignment-stage'; stage.setAttribute('role','img'); stage.setAttribute('aria-label',`Two horizontal lines; the upper line is shifted ${direction}.`);
+    const top=document.createElement('div'); top.className='alignment-line top'; top.style.transform=`translateX(calc(-50% ${direction==='left'?'-':'+'} ${offset}px))`;
+    const bottom=document.createElement('div'); bottom.className='alignment-line bottom'; stage.append(top,bottom); taskVisual.append(stage);
+    task.answers.forEach(([label,value])=>createChoice(label,value,direction));
+  }
+  function answer(isCorrect) {
+    if (!active || paused || !trialState || trialState.waiting) return;
+    const task=TASKS[taskIndex];
+    recordPracticeAnswer(liveStats,task.id,isCorrect);
+    trialState.waiting=true;
+    responseRow.querySelectorAll('button').forEach(button=>button.disabled=true);
+    feedback.textContent=isCorrect?'Correct. Try the next one.':'Not quite. Keep going — this is just practice.';
+    taskTrial++;
+    if (taskTrial>=5) {
+      taskTrial=0; taskIndex=(taskIndex+1)%TASKS.length;
+      feedback.textContent=isCorrect?'Activity complete. Moving to the next one.':'Activity complete. Moving to the next one.';
+    }
+    if (!paused) scheduleNextTrial();
+  }
+  function scheduleNextTrial() {
+    if (!active || paused) return;
+    clearTimeout(advanceHandle);
+    advanceHandle=window.setTimeout(()=>{ advanceHandle=null; if (active&&!paused) renderTask(); },650);
+  }
+  startBtn.addEventListener('click',startSession);
+  pauseBtn.addEventListener('click',()=>paused?resumeSession():pauseSession(false));
+  finishBtn.addEventListener('click',()=>finishSession(false));
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden&&active&&!paused) pauseSession(true); });
+  el('export-btn').addEventListener('click',()=>{
+    if (!appData.sessions.length) { setSessionMessage('There are no saved sessions to export yet.'); return; }
+    const csv=buildSessionCsv(appData.sessions);
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a'); link.href=url; link.download='ojos-practice-history.csv'; link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setSessionMessage('Your local practice history was exported as a CSV file.');
+  });
+  el('clear-data-btn').addEventListener('click',()=>{
+    if (active) { setSessionMessage('Finish the active session before clearing saved history.'); return; }
+    if (!window.confirm('Clear all OjosPerezosos practice history and saved settings from this browser? This cannot be undone.')) return;
+    appData=structuredDefault();
+    durationSelect.value=String(DEFAULT_STORE.settings.duration);
+    difficultySelect.value=String(DEFAULT_STORE.settings.difficulty);
+    saveData(); updateDashboard(); setSessionMessage('Local practice history and settings have been cleared.');
+  });
+  initSettings(); updateDashboard();
+  timer.textContent='00:00';
+})();
 </script>
 </body>
 </html>

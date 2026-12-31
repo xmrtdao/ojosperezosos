@@ -1,257 +1,290 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0f0f0f">
-<title>OjosPerezosos — Multimodal AI Vision Assistant</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: #0f0f0f;
-    color: #eee;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 1rem;
-  }
-  h1 { font-size: 1.8rem; color: #4fc3f7; margin-bottom: 0.2rem; }
-  .subtitle { color: #aaa; font-size: 0.9rem; margin-bottom: 1rem; }
-  #camera-container {
-    position: relative;
-    width: 100%; max-width: 480px;
-    aspect-ratio: 3/4;
-    background: #1a1a1a;
-    border: 2px dashed #444;
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-  }
-  video { width: 100%; height: 100%; object-fit: cover; display: none; }
-  #preview-img { width: 100%; height: 100%; object-fit: cover; display: none; }
-  .placeholder-text { color: #666; text-align: center; padding: 2rem; font-size: 1rem; }
-  .btn {
-    background: #4fc3f7;
-    color: #0f0f0f;
-    border: none;
-    padding: 0.8rem 1.2rem;
-    font-size: 1rem;
-    font-weight: 600;
-    border-radius: 10px;
-    cursor: pointer;
-    margin: 0.4rem;
-    transition: background 0.2s;
-    min-width: 120px;
-  }
-  .btn:hover { background: #29b6f6; }
-  .btn.secondary { background: #333; color: #eee; }
-  .btn.secondary:hover { background: #444; }
-  #controls { margin-top: 0.8rem; display: flex; flex-wrap: wrap; justify-content: center; }
-  #output {
-    width: 100%; max-width: 480px;
-    margin-top: 1rem;
-    background: #1a1a1a;
-    border-radius: 12px;
-    padding: 1rem;
-    display: none;
-  }
-  .output-label { color: #4fc3f7; font-weight: 600; margin-bottom: 0.5rem; }
-  .output-text { color: #eee; line-height: 1.5; font-size: 1rem; }
-  #loading {
-    display: none;
-    color: #4fc3f7;
-    margin-top: 0.8rem;
-    font-style: italic;
-  }
-  .sr-only { position: absolute; left: -9999px; width: 1px; height: 1px; }
-  #voice-hint { color: #666; font-size: 0.8rem; margin-top: 0.5rem; text-align: center; }
-  .hidden-file-input { display: none; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101217">
+  <meta name="description" content="A browser demo for local image text reading and visual practice, with clear privacy and safety limits.">
+  <title>OjosPerezosos — Image text demo</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101217; --panel:#1b2029; --panel-2:#151922; --text:#f1f3f6; --muted:#aeb6c3; --accent:#ff5964; --blue:#65c9ee; --line:#343c49; --good:#73d9a2; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:24px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1050px; margin:0 auto; }
+  header { margin:10px 0 22px; }
+  h1 { margin:0; color:var(--blue); font-size:clamp(1.7rem,4vw,2.5rem); letter-spacing:-.03em; }
+  h2 { margin:0 0 10px; font-size:1.1rem; }
+  p { margin:.35rem 0 .8rem; }
+  .subtitle { color:var(--muted); margin-top:3px; }
+  .notice { padding:14px 16px; border:1px solid #806332; border-left:4px solid #f0bd54; border-radius:12px; background:#302819; color:#fff2d5; margin:18px 0; }
+  .notice strong { display:block; margin-bottom:3px; }
+  .layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr); gap:18px; align-items:start; }
+  .card { min-width:0; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
+  #image-stage { position:relative; display:flex; min-height:310px; aspect-ratio:4/3; justify-content:center; align-items:center; overflow:hidden; background:#0b0d11; border:1px dashed #586170; border-radius:12px; }
+  #preview { display:none; width:100%; height:100%; object-fit:contain; }
+  #video { display:none; width:100%; height:100%; object-fit:contain; }
+  .empty { max-width:300px; padding:24px; color:var(--muted); text-align:center; }
+  .controls { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+  button,.file-label { min-height:44px; padding:10px 14px; border:1px solid transparent; border-radius:9px; background:var(--accent); color:#15171b; font-family:inherit; font-size:15px; font-weight:600; line-height:1.2; cursor:pointer; }
+  .file-label { display:inline-flex; align-items:center; justify-content:center; }
+  button.secondary,.file-label.secondary { background:#2b323d; color:var(--text); border-color:#485261; }
+  button:hover:not(:disabled),.file-label:hover { filter:brightness(1.12); }
+    button:disabled { opacity:.48; cursor:not-allowed; }
+    :focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
+    input[type=file] { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; clip-path:inset(50%); }
+    .small { font-size:.9rem; color:var(--muted); }
+    .feature-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:16px; }
+    .feature { padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); }
+    .feature strong { display:block; margin-bottom:4px; }
+    .feature p { margin:0; color:var(--muted); font-size:.9rem; }
+    #status { min-height:28px; margin:12px 0 0; color:var(--blue); }
+    #progress-wrap { display:none; margin-top:8px; }
+    progress { width:100%; height:10px; accent-color:var(--blue); }
+    #result { display:none; margin-top:16px; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--panel-2); }
+    #result-text { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+    .links { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:18px; border-top:1px solid var(--line); padding-top:15px; }
+    a { color:var(--blue); }
+    @media(max-width:760px) { body { padding:16px; } .layout { grid-template-columns:1fr; } #image-stage { min-height:220px; } }
+    @media(max-width:430px) { .card { padding:15px; } .feature-grid { grid-template-columns:1fr; } .controls > * { flex:1 1 calc(50% - 9px); } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+  </style>
 </head>
 <body>
-  <h1 aria-label="Ojos Perezosos">OjosPerezosos</h1>
-  <p class="subtitle">Your AI eyes when you need a rest</p>
+<main>
+  <header>
+    <h1>OjosPerezosos</h1>
+    <p class="subtitle">A small, transparent browser demo for image text reading.</p>
+  </header>
 
-  <div id="camera-container" role="region" aria-label="Camera preview">
-    <p class="placeholder-text" id="placeholder">Camera off. Use buttons below.</p>
-    <video id="video" autoplay playsinline aria-hidden="true"></video>
-    <img id="preview-img" alt="Captured scene" />
+  <aside class="notice" aria-label="Important limitation">
+    <strong>Demo only — not medical advice or a substitute for professional care.</strong>
+    OCR may misread important text. Do not use this demo to make medication, health, safety, or treatment decisions; verify results with a trusted source.
+  </aside>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="image-title">
+      <h2 id="image-title">Choose an image</h2>
+      <p class="small">Use a photo or take a camera snapshot. Your selected image is processed in this browser; it is not uploaded by this page.</p>
+      <div id="image-stage" aria-label="Image preview">
+        <p class="empty" id="placeholder">No image selected yet. Upload a picture or start the camera to take a snapshot.</p>
+        <video id="video" autoplay playsinline muted aria-label="Live camera preview"></video>
+        <img id="preview" alt="Selected image preview">
+      </div>
+      <div class="controls" role="group" aria-label="Image controls">
+        <button type="button" id="camera-btn">Start camera</button>
+        <button type="button" id="capture-btn" class="secondary" disabled>Take snapshot</button>
+        <button type="button" id="upload-btn" class="secondary">Upload photo</button>
+        <input id="file-input" type="file" accept="image/*" aria-label="Upload an image" tabindex="-1" aria-hidden="true">
+        <button type="button" id="stop-camera-btn" class="secondary" disabled>Stop camera</button>
+        <button type="button" id="clear-btn" class="secondary" disabled>Clear image</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">Camera is off. No image leaves this page for OCR.</p>
+    </section>
+
+    <section class="card" aria-labelledby="tools-title">
+      <h2 id="tools-title">Available tools</h2>
+      <p class="small">Text recognition runs locally in your browser after its OCR engine and English language data are downloaded from a public CDN. Network access is needed on first use.</p>
+      <div class="controls" role="group" aria-label="Image analysis tools">
+        <button type="button" id="read-btn" disabled>Read text (OCR)</button>
+        <button type="button" id="describe-btn" class="secondary" title="A vision model is not connected" disabled>Describe scene — unavailable</button>
+        <button type="button" id="find-btn" class="secondary" title="An object-detection model is not connected" disabled>Find objects — unavailable</button>
+      </div>
+      <div id="progress-wrap"><label for="ocr-progress" id="progress-label" class="small">Preparing OCR…</label><progress id="ocr-progress" max="100" value="0"></progress></div>
+      <div id="result" aria-labelledby="result-heading">
+        <h2 id="result-heading">Recognized text</h2>
+        <p id="confidence" class="small"></p>
+        <pre id="result-text"></pre>
+        <div class="controls">
+          <button type="button" id="copy-btn" class="secondary">Copy text</button>
+          <button type="button" id="speak-btn" class="secondary">Read aloud</button>
+        </div>
+      </div>
+      <p id="tool-note" class="small" style="margin-top:14px;">Scene descriptions and object detection are intentionally disabled until a real vision service is configured. This demo will not invent results.</p>
+      <div class="feature-grid" aria-label="Privacy information">
+        <div class="feature"><strong>Local image handling</strong><p>Camera and uploaded images stay in this browser for preview and OCR.</p></div>
+        <div class="feature"><strong>Check important text</strong><p>OCR can confuse letters, numbers, dates, and names; always confirm them.</p></div>
+      </div>
+    </section>
   </div>
 
-  <div id="controls" role="toolbar" aria-label="Action buttons">
-    <button class="btn" id="btn-start" aria-label="Start camera">Start Camera</button>
-    <button class="btn secondary" id="btn-describe" aria-label="Describe scene">Describe</button>
-    <button class="btn secondary" id="btn-read" aria-label="Read text from image">Read Text</button>
-    <button class="btn secondary" id="btn-find" aria-label="Find objects">Find Objects</button>
-    <button class="btn secondary" id="btn-upload" aria-label="Upload photo">Upload</button>
-    <button class="btn secondary" id="btn-reset" aria-label="Reset">Reset</button>
-  </div>
-
-  <p id="loading" role="status" aria-live="polite">Processing with vision AI...</p>
-
-  <div id="output" role="region" aria-label="AI output">
-    <div class="output-label" id="output-label">Description</div>
-    <div class="output-text" id="output-text"></div>
-  </div>
-
-  <p id="voice-hint">Voice commands: "describe", "read", "find" (Chrome desktop only)</p>
-
-  <input type="file" id="file-input" class="hidden-file-input" accept="image/*" />
-
+  <nav class="links" aria-label="Other app pages">
+    <span class="small">Visual activities are available separately and do not measure vision.</span>
+    <a href="/therapy.html">Open visual practice demo</a>
+  </nav>
+</main>
 <script>
-const video = document.getElementById('video');
-const previewImg = document.getElementById('preview-img');
-const placeholder = document.getElementById('placeholder');
-const btnStart = document.getElementById('btn-start');
-const btnDescribe = document.getElementById('btn-describe');
-const btnRead = document.getElementById('btn-read');
-const btnFind = document.getElementById('btn-find');
-const btnUpload = document.getElementById('btn-upload');
-const btnReset = document.getElementById('btn-reset');
-const loading = document.getElementById('loading');
-const output = document.getElementById('output');
-const outputLabel = document.getElementById('output-label');
-const outputText = document.getElementById('output-text');
-const fileInput = document.getElementById('file-input');
+(() => {
+  const video = document.getElementById('video');
+  const preview = document.getElementById('preview');
+  const placeholder = document.getElementById('placeholder');
+  const cameraBtn = document.getElementById('camera-btn');
+  const captureBtn = document.getElementById('capture-btn');
+  const stopCameraBtn = document.getElementById('stop-camera-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const fileInput = document.getElementById('file-input');
+  const readBtn = document.getElementById('read-btn');
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+  const resultText = document.getElementById('result-text');
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressBar = document.getElementById('ocr-progress');
+  const progressLabel = document.getElementById('progress-label');
+  const MAX_BYTES = 15 * 1024 * 1024;
+  let stream = null;
+  let imageUrl = null;
+  let ocrWorker = null;
+  let ocrLibraryPromise = null;
+  let busy = false;
 
-let stream = null;
-let recognition = null;
-
-// Speech synthesis for reading results aloud
-function speak(text) {
-  if ('speechSynthesis' in window) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.0; u.pitch = 1.0;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  }
-}
-
-btnStart.addEventListener('click', async () => {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    video.srcObject = stream;
-    video.style.display = 'block';
-    previewImg.style.display = 'none';
+  function announce(message) { status.textContent = message; }
+  function setImage(blob) {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = URL.createObjectURL(blob);
+    preview.src = imageUrl;
+    preview.style.display = 'block';
+    video.style.display = 'none';
     placeholder.style.display = 'none';
-  } catch (e) {
-    alert('Camera access denied: ' + e.message);
+    result.style.display = 'none';
+    readBtn.disabled = false;
+    clearBtn.disabled = false;
+    announce('Image ready. Choose Read text (OCR) to recognize visible English text.');
   }
-});
-
-function captureImage() {
-  if (!stream && previewImg.style.display !== 'block') {
-    alert('Start camera or upload a photo first'); return null;
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    video.style.display = 'none';
+    captureBtn.disabled = true;
+    stopCameraBtn.disabled = true;
+    cameraBtn.disabled = false;
   }
-  if (stream) {
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0);
-    return canvas.toDataURL('image/jpeg', 0.85);
-  }
-  return previewImg.src;
-}
-
-function showImage(dataUrl) {
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.style.display = 'none';
-  previewImg.src = dataUrl;
-  previewImg.style.display = 'block';
-  placeholder.style.display = 'none';
-}
-
-function setLoading(label) {
-  output.style.display = 'none';
-  loading.style.display = 'block';
-  loading.textContent = label || 'Processing with vision AI...';
-}
-
-function showResult(label, text) {
-  loading.style.display = 'none';
-  outputLabel.textContent = label;
-  outputText.textContent = text;
-  output.style.display = 'block';
-  speak(text);
-}
-
-// Simulated vision pipeline for demo
-async function callVision(mode) {
-  const dataUrl = captureImage();
-  if (!dataUrl) return;
-  showImage(dataUrl);
-
-  setLoading(mode === 'describe' ? 'Describing scene...' : mode === 'read' ? 'Reading text...' : 'Finding objects...');
-  await new Promise(r => setTimeout(r, 2000));
-
-  if (mode === 'describe') {
-    const captions = [
-      "A cozy living room with a brown leather sofa, a wooden coffee table with magazines, and a large window letting in warm afternoon sunlight. A green potted plant sits in the corner.",
-      "A kitchen counter with a stainless steel kettle, a bowl of red apples, a cutting board with a half-sliced cucumber, and a window showing a cloudy sky.",
-      "A bedroom with white walls, an unmade bed with blue sheets, a nightstand with a lamp and a pair of glasses, and a closet slightly ajar showing hanging clothes."
-    ];
-    showResult('Scene Description', captions[Math.floor(Math.random()*captions.length)]);
-  } else if (mode === 'read') {
-    const texts = [
-      "Welcome to The Garden Cafe. Today's specials: Truffle Mushroom Risotto $18, Grilled Salmon with Asparagus $22, Lemon Tart $9. Open 8 AM — 10 PM.",
-      "NOTICE: Building maintenance scheduled for Tuesday 9 AM — 12 PM. Elevator B will be out of service. Please use Elevator A or stairs.",
-      "Prescription: Amoxicillin 500mg. Take one capsule three times daily for 7 days. Take with food. Refills: 0. Dr. Sarah Chen."
-    ];
-    showResult('Extracted Text', texts[Math.floor(Math.random()*texts.length)]);
-  } else {
-    const objects = [
-      "Keys — detected on the wooden table, near the front edge.\nPhone — detected on the sofa armrest, left side.\nWallet — not detected in current view.",
-      "Glasses — detected on the nightstand, next to the lamp.\nWater bottle — detected on the floor near the bed.\nBook — detected partially under the pillow.",
-      "Laptop — detected on the desk, center.\nCoffee mug — detected to the right of the laptop.\nHeadphones — detected hanging on the chair back."
-    ];
-    showResult('Object Locations', objects[Math.floor(Math.random()*objects.length)]);
-  }
-}
-
-btnDescribe.addEventListener('click', () => callVision('describe'));
-btnRead.addEventListener('click', () => callVision('read'));
-btnFind.addEventListener('click', () => callVision('find'));
-
-btnUpload.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => showImage(ev.target.result);
-  reader.readAsDataURL(file);
-});
-
-btnReset.addEventListener('click', () => {
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.style.display = 'none';
-  previewImg.style.display = 'none';
-  placeholder.style.display = 'block';
-  output.style.display = 'none';
-  loading.style.display = 'none';
-  window.speechSynthesis.cancel();
-});
-
-// Voice command support (Chrome)
-if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SpeechRecognition();
-  recognition.continuous = true;
-  recognition.interimResults = false;
-  recognition.lang = 'en-US';
-  recognition.onresult = (event) => {
-    const transcript = event.results[event.results.length-1][0].transcript.toLowerCase().trim();
-    if (transcript.includes('describe')) callVision('describe');
-    else if (transcript.includes('read')) callVision('read');
-    else if (transcript.includes('find')) callVision('find');
-  };
-  // Start listening after camera starts
-  btnStart.addEventListener('click', () => {
-    setTimeout(() => recognition.start(), 1000);
+  cameraBtn.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      announce('Camera access is unavailable here. Try HTTPS or select an image file instead.');
+      return;
+    }
+    cameraBtn.disabled = true;
+    announce('Waiting for camera permission…');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      preview.style.display = 'none';
+      placeholder.style.display = 'none';
+      await video.play();
+      captureBtn.disabled = false;
+      stopCameraBtn.disabled = false;
+      clearBtn.disabled = false;
+      announce('Camera is on. Take a snapshot when the text is in view.');
+    } catch (error) {
+      stopCamera();
+      const message = error && error.name === 'NotAllowedError' ? 'Camera permission was denied. You can still upload a photo.' : 'Could not start the camera. Upload a photo instead.';
+      announce(message);
+    }
   });
-}
+  captureBtn.addEventListener('click', () => {
+    if (!stream || !video.videoWidth || !video.videoHeight) { announce('Camera is still starting. Please wait a moment and try again.'); return; }
+    const scale = Math.min(1, 1800 / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob) { announce('Could not capture the image. Please try again.'); return; }
+      setImage(blob);
+      stopCamera();
+    }, 'image/jpeg', 0.88);
+  });
+  document.getElementById('upload-btn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { announce('Please choose an image file.'); fileInput.value = ''; return; }
+    if (file.size > MAX_BYTES) { announce('This image is larger than 15 MB. Choose a smaller image.'); fileInput.value = ''; return; }
+    stopCamera();
+    setImage(file);
+    fileInput.value = '';
+  });
+  clearBtn.addEventListener('click', () => {
+    stopCamera();
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = null;
+    preview.removeAttribute('src');
+    preview.style.display = 'none';
+    placeholder.style.display = 'block';
+    readBtn.disabled = true;
+    clearBtn.disabled = true;
+    result.style.display = 'none';
+    progressWrap.style.display = 'none';
+    announce('Image cleared. No image is stored by this page.');
+  });
+  function loadOcrLibrary() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (ocrLibraryPromise) return ocrLibraryPromise;
+    ocrLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      script.async = true;
+      script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR library did not initialize'));
+      script.onerror = () => reject(new Error('Could not download the OCR engine. Check your connection and try again.'));
+      document.head.appendChild(script);
+    }).catch(error => { ocrLibraryPromise = null; throw error; });
+    return ocrLibraryPromise;
+  }
+  async function getOcrWorker(Tesseract) {
+    if (ocrWorker) return ocrWorker;
+    ocrWorker = await Tesseract.createWorker('eng', 1, {
+      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-simd-lstm.wasm.js',
+      langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+      logger: message => {
+        if (message.status) progressLabel.textContent = message.status === 'recognizing text' ? 'Recognizing text in your browser…' : 'Loading OCR: ' + message.status;
+        if (typeof message.progress === 'number') progressBar.value = Math.round(message.progress * 100);
+      }
+    });
+    return ocrWorker;
+  }
+  readBtn.addEventListener('click', async () => {
+    if (!imageUrl || busy) return;
+    busy = true;
+    readBtn.disabled = true;
+    progressWrap.style.display = 'block';
+    progressBar.value = 0;
+    result.style.display = 'none';
+    announce('Preparing local OCR. On first use, the browser downloads the OCR engine and English language data.');
+    try {
+      const Tesseract = await loadOcrLibrary();
+      const worker = await getOcrWorker(Tesseract);
+      const { data } = await worker.recognize(imageUrl);
+      resultText.textContent = (data.text || '').trim() || 'No readable text found. Try a sharper, brighter image with the text closer to the camera.';
+      const confidence = Number(data.confidence);
+      document.getElementById('confidence').textContent = Number.isFinite(confidence) ? `Engine confidence estimate: ${Math.round(confidence)}% — this is not a guarantee of accuracy.` : 'Check the recognized text carefully; OCR may be inaccurate.';
+      result.style.display = 'block';
+      announce('Text recognition finished in your browser. Verify the output before relying on it.');
+    } catch (error) {
+      announce(error && error.message ? error.message : 'OCR could not complete. Check your connection and try again.');
+      if (ocrWorker) { try { await ocrWorker.terminate(); } catch (_) {} ocrWorker = null; }
+    } finally {
+      busy = false;
+      readBtn.disabled = !imageUrl;
+      progressWrap.style.display = 'none';
+    }
+  });
+  document.getElementById('copy-btn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(resultText.textContent); announce('Recognized text copied to the clipboard.'); }
+    catch (_) { announce('Clipboard access is unavailable. Select and copy the text manually.'); }
+  });
+  document.getElementById('speak-btn').addEventListener('click', () => {
+    if (!('speechSynthesis' in window) || !resultText.textContent.trim()) { announce('Read aloud is not available in this browser.'); return; }
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(resultText.textContent));
+  });
+  window.addEventListener('pagehide', () => {
+    stopCamera();
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    if (ocrWorker) ocrWorker.terminate();
+  });
+})();
 </script>
 </body>
 </html>
